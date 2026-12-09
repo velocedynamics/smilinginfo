@@ -1154,10 +1154,56 @@ function isAdmin() {
   return sessionStorage.getItem("admin") === "1";
 }
 
+// plain-JS SHA-256, used when the browser has no crypto.subtle
+// (it only exists on https pages and localhost)
+function sha256Fallback(bytes) {
+  const K = [];
+  for (let i = 2, n = 0; n < 64; i++) {
+    let prime = true;
+    for (let j = 2; j * j <= i; j++) if (i % j === 0) { prime = false; break; }
+    if (prime) { K[n++] = (Math.cbrt(i) % 1) * 4294967296 | 0; }
+  }
+  const H = [];
+  for (let i = 2, n = 0; n < 8; i++) {
+    let prime = true;
+    for (let j = 2; j * j <= i; j++) if (i % j === 0) { prime = false; break; }
+    if (prime) { H[n++] = (Math.sqrt(i) % 1) * 4294967296 | 0; }
+  }
+  const len = bytes.length;
+  const padded = new Uint8Array(((len + 9 + 63) >> 6) << 6);
+  padded.set(bytes);
+  padded[len] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, Math.floor(len * 8 / 4294967296));
+  view.setUint32(padded.length - 4, (len * 8) >>> 0);
+  const w = new Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+}
+
 async function sha256Hex(text) {
   const bytes = new TextEncoder().encode(text);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+  if (window.crypto && crypto.subtle) {
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  return sha256Fallback(bytes);
 }
 
 // resolves to 200, 401 (wrong password) or 429 (too many tries)
@@ -2026,7 +2072,7 @@ function verifyAdminAccess() {
     error.classList.remove("hidden");
   }).catch(err => {
     console.error("Could not check the password:", err);
-    error.textContent = "Can't reach the server. Check the connection and try again.";
+    error.textContent = "Couldn't check the password. Reload the page and try again.";
     error.classList.remove("hidden");
   });
 }
