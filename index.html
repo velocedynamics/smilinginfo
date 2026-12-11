@@ -17,7 +17,7 @@
 
 <script>
 const firebaseConfig = {
-  apiKey: "AIzaSyBM•••••••••••••••••••••••••••••••",
+  apiKey: "AIzaSyBM‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢",
   authDomain: "housesproject-cb92e.firebaseapp.com",
   databaseURL: "https://housesproject-cb92e-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "housesproject-cb92e",
@@ -1130,9 +1130,9 @@ body.halloween .team-card.leader, body.pumpkin .team-card.leader { box-shadow: 0
    /api/videos       -> loadVideos / uploadVideo / deleteVideo (files in Firebase Storage)
    ========================================================================== */
 
-// SHA-256 of the admin password. This one is the hash of "change-me".
+// SHA-256 of the admin password.
 // To make your own, run in a terminal:  printf 'your-password' | shasum -a 256
-const ADMIN_PASSWORD_SHA256 = "e2186dbdb1bb4193608605e84f33208765b5693b55edd4f730a719a100eeea6f";
+const ADMIN_PASSWORD_SHA256 = "2afcc6527fa29995788a2fff3ffbc710d54fadca94299cdd61a3814b30a8dc4e";
 
 const MAX_UPLOAD = 2 * 1024 * 1024;
 const MAX_VIDEO = 50 * 1024 * 1024;
@@ -1770,7 +1770,7 @@ function showCurrent(t) {
   out.classList.toggle("invalid", raw !== "" && isNaN(change));
   if (raw === "") out.textContent = `${t.score} pts now`;
   else if (isNaN(change)) out.textContent = "Enter a number like +50";
-  else out.textContent = `${t.score} → ${t.score + change} pts`;
+  else out.textContent = `${t.score} ‚Üí ${t.score + change} pts`;
 }
 
 function showVideoResult(text, isError) {
